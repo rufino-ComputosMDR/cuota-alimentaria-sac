@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oficina de Personal — Cuotas Alimentarias</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      max-width: 1180px;
+      margin: 24px auto;
+      padding: 0 16px 40px;
+      color: #1f2937;
+      background: #f8fafc;
+    }
+    .header-app {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 6px solid #0f4c81;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+    }
+    .logo-img {
+      height: 56px;
+      max-width: 140px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    h1 { margin: 0 0 4px 0; font-size: 26px; color: #0f172a; }
+    .sub { color: #4b5563; margin: 0; font-size: 14px; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+    h2 { margin-top: 0; font-size: 18px; margin-bottom: 14px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+    input {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .btn {
+      padding: 9px 15px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+    .btn-primary { background: #0f4c81; color: #fff; }
+    .btn-success { background: #15803d; color: #fff; }
+    .btn-warning { background: #b45309; color: #fff; margin-top: 0; padding: 6px 10px; margin-right: 4px; }
+    .btn-danger { background: #b91c1c; color: #fff; margin-top: 0; padding: 6px 10px; }
+    .btn-secondary { background: #475569; color: #fff; margin-left: 8px; }
+    .btn-excel {
+      background: #166534;
+      color: #fff;
+      margin-left: 8px;
+    }
+    .btn-outline {
+      background: #fff;
+      color: #0f4c81;
+      border: 1px solid #0f4c81;
+      margin-left: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      background: #fff;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 8px;
+      font-size: 13px;
+      text-align: left;
+    }
+    th { background: #e2e8f0; }
+    .msg {
+      padding: 10px 14px;
+      border-radius: 5px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      display: none;
+    }
+    .msg.ok { display: block; background: #dcfce7; border: 1px solid #86efac; color: #166534; }
+    .msg.err { display: block; background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .resumen {
+      margin-top: 12px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #0f4c81;
+    }
+    .toolbar-respaldo {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header class="header-app">
+    <img src="logo.png" alt="Logo Oficina de Personal" class="logo-img" onerror="this.style.display='none'" />
+    <div>
+      <h1>Oficina de Personal</h1>
+      <p class="sub">Cuotas Alimentarias — Lote Nuevo Banco de Santa Fe (119 caracteres por línea)</p>
+    </div>
+  </header>
+
+  <div id="mensaje" class="msg"></div>
+
+  <div class="card">
+    <h2 id="tituloForm">1. Cargar empleado / cuota alimentaria</h2>
+    <form id="formMovimiento">
+      <input type="hidden" id="editId" value="" />
+      <div class="grid">
+        <div>
+          <label>Legajo</label>
+          <input id="movLegajo" required placeholder="Ej: 71" />
+        </div>
+        <div>
+          <label>Apellido y Nombre</label>
+          <input id="movNombre" required placeholder="Ej: YACANTE, GUSTAVO" />
+        </div>
+        <div>
+          <label>N° Cuenta (Caja de Ahorro)</label>
+          <input id="movCuenta" required placeholder="Ej: 515009" />
+        </div>
+        <div>
+          <label>Importe habitual</label>
+          <input id="movImporte" required placeholder="Ej: 153888,79" />
+        </div>
+        <div>
+          <label>Empresa (4)</label>
+          <input id="movEmpresa" value="2024" required />
+        </div>
+        <div>
+          <label>Sistema (2)</label>
+          <input id="movSistema" value="66" required />
+        </div>
+        <div>
+          <label>Sucursal (4)</label>
+          <input id="movSucursal" value="0030" required />
+        </div>
+        <div>
+          <label>Tipo (2)</label>
+          <input id="movTipo" value="13" required />
+        </div>
+        <div>
+          <label>Convenio (4)</label>
+          <input id="movConvenio" value="0004" required />
+        </div>
+        <div>
+          <label>Nro. Comprobante (10)</label>
+          <input id="movComprobante" value="0" />
+        </div>
+      </div>
+      <button type="submit" id="btnGuardar" class="btn btn-primary">Guardar empleado</button>
+      <button type="button" id="btnCancelarEdicion" class="btn btn-secondary" style="display:none;" onclick="cancelarEdicion()">Cancelar edición</button>
+      <button type="button" class="btn btn-excel" onclick="descargarPlantillaExcel()">Descargar Excel (.CSV)</button>
+      <button type="button" class="btn btn-excel" onclick="document.getElementById('inputExcel').click()">Cargar Excel</button>
+      <input type="file" id="inputExcel" accept=".csv,.xls,.txt,text/csv,application/vnd.ms-excel" style="display:none;" onchange="cargarDesdeExcel(event)" />
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>2. Padrón guardado y generación del lote (.TXT)</h2>
+    <div class="grid">
+      <div>
+        <label>Empresa Cabecera (4)</label>
+        <input id="cabEmpresa" value="2024" />
+      </div>
+      <div>
+        <label>Convenio Cabecera (4)</label>
+        <input id="cabConvenio" value="0004" />
+      </div>
+      <div>
+        <label>Fecha Envío (AAAAMMDD)</label>
+        <input id="cabFechaEnvio" maxlength="8" />
+      </div>
+      <div>
+        <label>Fecha Imputación (AAAAMMDD)</label>
+        <input id="cabFechaImputacion" maxlength="8" />
+      </div>
+      <div>
+        <label>Número de archivo (6)</label>
+        <input id="cabNroArchivo" value="1" />
+      </div>
+      <div>
+        <label>Observaciones (máx. 79)</label>
+        <input id="cabObservaciones" maxlength="79" placeholder="Opcional" />
+      </div>
+      <div>
+        <label>Monto Cabecera manual (opcional)</label>
+        <input id="cabMontoManual" placeholder="Vacío = suma automática" />
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:65px;">Incluir</th>
+          <th style="width:85px;">Legajo</th>
+          <th>Apellido y Nombre</th>
+          <th style="width:120px;">N° Cuenta</th>
+          <th style="width:150px;">Importe este lote</th>
+          <th style="width:145px;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="cuerpoTabla"></tbody>
+    </table>
+
+    <div class="toolbar-respaldo">
+      <div class="resumen" id="resumenTotales">Registros seleccionados: 0 | Suma calculada: 0.000</div>
+      <div>
+        <button type="button" class="btn btn-outline" onclick="exportarRespaldoJson()">Exportar respaldo (.JSON)</button>
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('inputJson').click()">Importar respaldo (.JSON)</button>
+        <input type="file" id="inputJson" accept=".json,application/json" style="display:none;" onchange="importarRespaldoJson(event)" />
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-success" onclick="generarYDescargar()">Generar y descargar .TXT</button>
+    <button type="button" class="btn btn-secondary" onclick="actualizarVistaPrevia()">Vista previa en pantalla</button>
+
+    <h3 style="margin-top:18px; margin-bottom:6px; font-size:15px;">Vista previa del archivo</h3>
+    <pre id="vistaPrevia">(Sin generar todavía)</pre>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "lote_sf_movimientos_v2";
+
+    function hoyAAAAMMDD() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}${m}${day}`;
+    }
+
+    function mostrarMensaje(texto, tipo = "ok") {
+      const el = document.getElementById("mensaje");
+      el.textContent = texto;
+      el.className = `msg ${tipo}`;
+    }
+
+    function obtenerMovimientos() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function guardarMovimientos(lista) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(lista));
+    }
+
+    function claveDuplicado(mov) {
+      const leg = soloDigitos(mov.legajo).replace(/^0+/, "") || "0";
+      const cta = soloDigitos(mov.cuenta).replace(/^0+/, "") || "0";
+      const nom = String(mov.nombre || "")
+        .trim()
+        .toUpperCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, " ");
+      return `${leg}|${cta}|${nom}`;
+    }
+
+    function parsearMontoMilesimos(valorStr) {
+      const limpio = String(valorStr || "").trim().replace(/\s+/g, "").replace(",", ".");
+      if (!/^-?\d+(\.\d+)?$/.test(limpio)) {
+        throw new Error(`Importe inválido: "${valorStr}"`);
+      }
+      const partes = limpio.split(".");
+      const enteros = partes[0];
+      const decimales3 = (partes[1] || "").padEnd(3, "0").slice(0, 3);
+      return BigInt(`${enteros}${decimales3}`);
+    }
+
+    function formatearMilesimos14(milesimosBigInt) {
+      const str = milesimosBigInt.toString();
+      if (str.length > 14) {
+        throw new Error("El importe supera los 14 dígitos permitidos.");
+      }
+      return str.padStart(14, "0");
+    }
+
+    function soloDigitos(val) {
+      return String(val || "").replace(/\D+/g, "");
+    }
+
+    function ajustarTexto(val, largo, alinearIzq = true, relleno = " ") {
+      const limpio = String(val || "").replace(/[\r\n]+/g, "");
+      const cortado = limpio.slice(0, largo);
+      return alinearIzq ? cortado.padEnd(largo, relleno) : cortado.padStart(largo, relleno);
+    }
+
+    function construirCabecera(sumaMilesimos) {
+      const empresa = ajustarTexto(soloDigitos(document.getElementById("cabEmpresa").value), 4, false, "0");
+      const convenio = ajustarTexto(soloDigitos(document.getElementById("cabConvenio").value), 4, false, "0");
+      const fechaEnvio = ajustarTexto(soloDigitos(document.getElementById("cabFechaEnvio").value), 8, true, "0");
+      const nroArchivo = ajustarTexto(soloDigitos(document.getElementById("cabNroArchivo").value), 6, false, "0");
+
+      const manualRaw = document.getElementById("cabMontoManual").value.trim();
+      const montoCab = manualRaw ? parsearMontoMilesimos(manualRaw) : sumaMilesimos;
+      const montoStr = formatearMilesimos14(montoCab);
+
+      const obs = ajustarTexto(document.getElementById("cabObservaciones").value, 79, true, " ");
+      const linea = `9998${empresa}${convenio}${fechaEnvio}${nroArchivo}${montoStr}${obs}`;
+      if (linea.length !== 119) {
+        throw new Error(`Cabecera con largo ${linea.length} (esperado 119).`);
+      }
+      return linea;
+    }
+
+    function construirCuerpo(mov, importeMilesimos, fechaImputacion) {
+      const empresa = ajustarTexto(soloDigitos(mov.empresa), 4, false, "0");
+      const sistema = ajustarTexto(soloDigitos(mov.sistema), 2, false, "0");
+      const sucursal = ajustarTexto(soloDigitos(mov.sucursal), 4, false, "0");
+      const cuenta12 = ajustarTexto(soloDigitos(mov.cuenta), 12, false, "0");
+      const codOperacion = "02";
+      const importeStr = formatearMilesimos14(importeMilesimos);
+      const fechaImp = ajustarTexto(soloDigitos(fechaImputacion), 8, true, "0");
+      const relleno = "00";
+      const nroComprobante = ajustarTexto(soloDigitos(mov.nroComprobante || "0"), 10, false, "0");
+      const convenio = ajustarTexto(soloDigitos(mov.convenio), 4, false, "0");
+      const afinidad = "9999";
+
+      const legajoCorto = soloDigitos(mov.legajo).padStart(4, "0").slice(-4);
+      const etiquetaDestino = `${legajoCorto}-${String(mov.nombre || "").trim()}`;
+      const destino30 = ajustarTexto(etiquetaDestino, 30, true, " ");
+
+      const reserva = " ".repeat(10);
+      const usoInterno = "0".repeat(8);
+      const respuesta = "0".repeat(5);
+
+      const linea =
+        empresa +
+        sistema +
+        sucursal +
+        cuenta12 +
+        codOperacion +
+        importeStr +
+        fechaImp +
+        relleno +
+        nroComprobante +
+        convenio +
+        afinidad +
+        destino30 +
+        reserva +
+        usoInterno +
+        respuesta;
+
+      if (linea.length !== 119) {
+        throw new Error(`Línea de cuerpo con largo ${linea.length} (esperado 119).`);
+      }
+      return linea;
+    }
+
+    function armarLote() {
+      const movimientos = obtenerMovimientos();
+      const fechaImputacion = document.getElementById("cabFechaImputacion").value.trim();
+      const checkboxes = Array.from(document.querySelectorAll(".chk-mov:checked"));
+
+      if (checkboxes.length === 0) {
+        throw new Error("Seleccioná al menos un empleado para armar el lote.");
+      }
+
+      let sumaMilesimos = 0n;
+      const lineasCuerpo = [];
+
+      for (const chk of checkboxes) {
+        const id = chk.dataset.id;
+        const mov = movimientos.find((m) => String(m.id) === String(id));
+        if (!mov) continue;
+
+        const inputImp = document.querySelector(`.imp-mov[data-id="${id}"]`);
+        const milesimos = parsearMontoMilesimos(inputImp ? inputImp.value : mov.importe);
+        sumaMilesimos += milesimos;
+        lineasCuerpo.push(construirCuerpo(mov, milesimos, fechaImputacion));
+      }
+
+      const cabecera = construirCabecera(sumaMilesimos);
+      const contenido = [cabecera, ...lineasCuerpo].join("\r\n") + "\r\n";
+      return { contenido, sumaMilesimos, cantidad: lineasCuerpo.length };
+    }
+
+    function actualizarResumen() {
+      let suma = 0n;
+      let cant = 0;
+      document.querySelectorAll(".chk-mov:checked").forEach((chk) => {
+        const id = chk.dataset.id;
+        const inputImp = document.querySelector(`.imp-mov[data-id="${id}"]`);
+        try {
+          suma += parsearMontoMilesimos(inputImp.value);
+          cant += 1;
+        } catch {
+          // Ignora mientras se edita
+        }
+      });
+      const str = suma.toString().padStart(4, "0");
+      const enteros = str.slice(0, -3) || "0";
+      const dec = str.slice(-3);
+      document.getElementById("resumenTotales").textContent =
+        `Registros seleccionados: ${cant} | Suma calculada: ${enteros}.${dec}`;
+    }
+
+    function renderTabla() {
+      const tbody = document.getElementById("cuerpoTabla");
+      const movimientos = obtenerMovimientos();
+      tbody.innerHTML = "";
+
+      for (const mov of movimientos) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input type="checkbox" class="chk-mov" data-id="${mov.id}" checked onchange="actualizarResumen()" /></td>
+          <td>${escapeHtml(mov.legajo)}</td>
+          <td>${escapeHtml(mov.nombre)}</td>
+          <td>${escapeHtml(mov.cuenta)}</td>
+          <td><input type="text" class="imp-mov" data-id="${mov.id}" value="${escapeHtml(mov.importe)}" oninput="actualizarResumen()" /></td>
+          <td>
+            <button type="button" class="btn btn-warning" onclick="editarMovimiento(${mov.id})">Editar</button>
+            <button type="button" class="btn btn-danger" onclick="eliminarMovimiento(${mov.id})">Borrar</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+      actualizarResumen();
+    }
+
+    function editarMovimiento(id) {
+      const mov = obtenerMovimientos().find((m) => m.id === id);
+      if (!mov) return;
+
+      document.getElementById("editId").value = String(mov.id);
+      document.getElementById("movLegajo").value = mov.legajo || "";
+      document.getElementById("movNombre").value = mov.nombre || "";
+      document.getElementById("movCuenta").value = mov.cuenta || "";
+      document.getElementById("movImporte").value = mov.importe || "";
+      document.getElementById("movEmpresa").value = mov.empresa || "2024";
+      document.getElementById("movSistema").value = mov.sistema || "66";
+      document.getElementById("movSucursal").value = mov.sucursal || "0030";
+      document.getElementById("movTipo").value = mov.tipo || "13";
+      document.getElementById("movConvenio").value = mov.convenio || "0004";
+      document.getElementById("movComprobante").value = mov.nroComprobante || "0";
+
+      document.getElementById("tituloForm").textContent = "1. Editando empleado guardado";
+      document.getElementById("btnGuardar").textContent = "Actualizar empleado";
+      document.getElementById("btnCancelarEdicion").style.display = "inline-block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelarEdicion() {
+      document.getElementById("editId").value = "";
+      document.getElementById("formMovimiento").reset();
+      document.getElementById("movEmpresa").value = "2024";
+      document.getElementById("movSistema").value = "66";
+      document.getElementById("movSucursal").value = "0030";
+      document.getElementById("movTipo").value = "13";
+      document.getElementById("movConvenio").value = "0004";
+      document.getElementById("movComprobante").value = "0";
+      document.getElementById("tituloForm").textContent = "1. Cargar empleado / cuota alimentaria";
+      document.getElementById("btnGuardar").textContent = "Guardar empleado";
+      document.getElementById("btnCancelarEdicion").style.display = "none";
+    }
+
+    function eliminarMovimiento(id) {
+      const filtrados = obtenerMovimientos().filter((m) => m.id !== id);
+      guardarMovimientos(filtrados);
+      if (document.getElementById("editId").value === String(id)) {
+        cancelarEdicion();
+      }
+      renderTabla();
+      mostrarMensaje("Empleado eliminado del padrón.", "ok");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escaparCsv(val) {
+      const s = String(val ?? "");
+      if (/[";\r\n]/.test(s)) {
+        return `"${s.replace(/"/g, '""')}"`;
+      }
+      return s;
+    }
+
+    function descargarPlantillaExcel() {
+      const actuales = obtenerMovimientos();
+      const filas = actuales.length > 0
+        ? actuales
+        : [{
+            legajo: "71",
+            nombre: "YACANTE, GUSTAVO",
+            cuenta: "515009",
+            importe: "153888.79",
+            empresa: "2024",
+            sistema: "66",
+            sucursal: "0030",
+            tipo: "13",
+            convenio: "0004",
+            nroComprobante: "0"
+          }];
+
+      const headers = [
+        "legajo",
+        "nombre",
+        "cuenta",
+        "importe",
+        "empresa",
+        "sistema",
+        "sucursal",
+        "tipo",
+        "convenio",
+        "nroComprobante"
+      ];
+
+      const lineas = [
+        headers.join(";"),
+        ...filas.map((f) => [
+          escaparCsv(f.legajo),
+          escaparCsv(f.nombre),
+          escaparCsv(f.cuenta),
+          escaparCsv(f.importe),
+          escaparCsv(f.empresa || "2024"),
+          escaparCsv(f.sistema || "66"),
+          escaparCsv(f.sucursal || "0030"),
+          escaparCsv(f.tipo || "13"),
+          escaparCsv(f.convenio || "0004"),
+          escaparCsv(f.nroComprobante || "0")
+        ].join(";"))
+      ];
+
+      const contenidoCsv = "\uFEFF" + lineas.join("\r\n") + "\r\n";
+      const blob = new Blob([contenidoCsv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `cuotas_alimentarias_${hoyAAAAMMDD()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      mostrarMensaje("Archivo CSV descargado (se abre directo en Excel sin advertencias).", "ok");
+    }
+
+    function normalizarCabeceraColumna(col) {
+      return String(col || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, "");
+    }
+
+    function parsearFilasDesdeTextoTabular(texto) {
+      const limpio = String(texto || "").replace(/^\uFEFF/, "").trim();
+      if (!limpio) return [];
+
+      if (/<table[\s>]/i.test(limpio)) {
+        const doc = new DOMParser().parseFromString(limpio, "text/html");
+        const trs = Array.from(doc.querySelectorAll("tr"));
+        return trs.map((tr) => Array.from(tr.querySelectorAll("th,td")).map((td) => td.textContent.trim()));
+      }
+
+      const lineas = limpio.split(/\r?\n/).filter((l) => l.trim() !== "");
+      const sep = lineas[0].includes(";") ? ";" : (lineas[0].includes("\t") ? "\t" : ",");
+      return lineas.map((l) => l.split(sep).map((c) => c.trim().replace(/^"|"$/g, "").replace(/""/g, '"')));
+    }
+
+    function cargarDesdeExcel(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const texto = String(reader.result || "");
+          if (!texto.trim()) {
+            throw new Error("El archivo está vacío.");
+          }
+          if (texto.startsWith("PK")) {
+            throw new Error("El archivo .xlsx está comprimido en ZIP. Guardalo como CSV o .xls desde Excel y volvé a cargarlo.");
+          }
+
+          const matriz = parsearFilasDesdeTextoTabular(texto)
+            .filter((fila) => Array.isArray(fila) && fila.some((celda) => String(celda || "").trim() !== ""));
+
+          if (matriz.length < 2) {
+            throw new Error("Se necesita una fila de encabezados y al menos una fila con datos de empleados.");
+          }
+
+          const headers = matriz[0].map(normalizarCabeceraColumna);
+          const idx = (aliases, fallback) => {
+            for (const a of aliases) {
+              const found = headers.indexOf(a);
+              if (found >= 0) return found;
+            }
+            return fallback;
+          };
+
+          const colLegajo = idx(["legajo", "leg"], 0);
+          const colNombre = idx(["nombre", "apellidoynombre", "empleado", "beneficiario"], 1);
+          const colCuenta = idx(["cuenta", "ncuenta", "cajadeahorro", "nrocuenta"], 2);
+          const colImporte = idx(["importe", "monto", "cuota"], 3);
+          const colEmpresa = idx(["empresa"], 4);
+          const colSistema = idx(["sistema"], 5);
+          const colSucursal = idx(["sucursal", "suc"], 6);
+          const colTipo = idx(["tipo"], 7);
+          const colConvenio = idx(["convenio", "nroconv"], 8);
+          const colComprobante = idx(["nrocomprobante", "comprobante"], 9);
+
+          const existentes = obtenerMovimientos();
+          const mapaExistentes = new Map();
+          existentes.forEach((item, index) => {
+            mapaExistentes.set(claveDuplicado(item), index);
+          });
+
+          const vistosEnArchivo = new Set();
+          let agregados = 0;
+          let actualizados = 0;
+          let duplicadosEnArchivo = 0;
+
+          for (let i = 1; i < matriz.length; i++) {
+            const fila = matriz[i];
+            const nombre = (fila[colNombre] || "").trim();
+            const cuenta = (fila[colCuenta] || "").trim();
+            const importeRaw = (fila[colImporte] || "").trim().replace(/\s+/g, "").replace(",", ".");
+            if (!nombre && !cuenta && !importeRaw) continue;
+
+            parsearMontoMilesimos(importeRaw);
+
+            const candidato = {
+              id: Date.now() + i,
+              legajo: (fila[colLegajo] || "0").trim(),
+              nombre,
+              cuenta,
+              importe: importeRaw,
+              empresa: (fila[colEmpresa] || "2024").trim() || "2024",
+              sistema: (fila[colSistema] || "66").trim() || "66",
+              sucursal: (fila[colSucursal] || "0030").trim() || "0030",
+              tipo: (fila[colTipo] || "13").trim() || "13",
+              convenio: (fila[colConvenio] || "0004").trim() || "0004",
+              nroComprobante: (fila[colComprobante] || "0").trim() || "0"
+            };
+
+            const clave = claveDuplicado(candidato);
+            if (vistosEnArchivo.has(clave)) {
+              duplicadosEnArchivo += 1;
+            }
+            vistosEnArchivo.add(clave);
+
+            if (mapaExistentes.has(clave)) {
+              const idxExistente = mapaExistentes.get(clave);
+              candidato.id = existentes[idxExistente].id;
+              existentes[idxExistente] = candidato;
+              actualizados += 1;
+            } else {
+              mapaExistentes.set(clave, existentes.length);
+              existentes.push(candidato);
+              agregados += 1;
+            }
+          }
+
+          if (agregados === 0 && actualizados === 0) {
+            throw new Error("No se encontraron filas válidas con datos de empleados.");
+          }
+
+          guardarMovimientos(existentes);
+          renderTabla();
+          mostrarMensaje(
+            `Listo: ${agregados} nuevo(s), ${actualizados} actualizado(s) por duplicado` +
+            (duplicadosEnArchivo > 0 ? ` (${duplicadosEnArchivo} repetido(s) dentro del Excel).` : "."),
+            "ok"
+          );
+        } catch (err) {
+          mostrarMensaje(`Error al cargar Excel: ${err.message}`, "err");
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file, "UTF-8");
+    }
+
+    function actualizarVistaPrevia() {
+      try {
+        const { contenido, cantidad } = armarLote();
+        document.getElementById("vistaPrevia").textContent = contenido;
+        mostrarMensaje(`Vista previa generada (${cantidad} registro(s) en cuerpo, 119 caracteres por línea).`, "ok");
+      } catch (err) {
+        mostrarMensaje(err.message, "err");
+      }
+    }
+
+    function generarYDescargar() {
+      try {
+        const { contenido } = armarLote();
+        document.getElementById("vistaPrevia").textContent = contenido;
+
+        const fechaEnvio = soloDigitos(document.getElementById("cabFechaEnvio").value) || hoyAAAAMMDD();
+        const nroArch = soloDigitos(document.getElementById("cabNroArchivo").value).padStart(6, "0");
+        const nombreArchivo = `lote_sf_${fechaEnvio}_${nroArch}.txt`;
+
+        const blob = new Blob([contenido], { type: "text/plain;charset=ISO-8859-1" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = nombreArchivo;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        mostrarMensaje(`Archivo "${nombreArchivo}" descargado correctamente.`, "ok");
+      } catch (err) {
+        mostrarMensaje(err.message, "err");
+      }
+    }
+
+    function exportarRespaldoJson() {
+      const datos = obtenerMovimientos();
+      const blob = new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `padron_cuotas_${hoyAAAAMMDD()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      mostrarMensaje(`Respaldo exportado (${datos.length} empleado(s)).`, "ok");
+    }
+
+    function importarRespaldoJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "[]"));
+          if (!Array.isArray(parsed)) {
+            throw new Error("El archivo JSON no tiene un listado válido.");
+          }
+          guardarMovimientos(parsed);
+          renderTabla();
+          mostrarMensaje(`Respaldo importado (${parsed.length} empleado(s) guardados).`, "ok");
+        } catch (err) {
+          mostrarMensaje(`Error al importar JSON: ${err.message}`, "err");
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    document.getElementById("formMovimiento").addEventListener("submit", (e) => {
+      e.preventDefault();
+      try {
+        const importeRaw = document.getElementById("movImporte").value.trim().replace(",", ".");
+        parsearMontoMilesimos(importeRaw);
+
+        const editIdVal = document.getElementById("editId").value.trim();
+        const movimientos = obtenerMovimientos();
+
+        const registro = {
+          id: editIdVal ? Number(editIdVal) : Date.now(),
+          legajo: document.getElementById("movLegajo").value.trim(),
+          nombre: document.getElementById("movNombre").value.trim(),
+          cuenta: document.getElementById("movCuenta").value.trim(),
+          importe: importeRaw,
+          empresa: document.getElementById("movEmpresa").value.trim(),
+          sistema: document.getElementById("movSistema").value.trim(),
+          sucursal: document.getElementById("movSucursal").value.trim(),
+          tipo: document.getElementById("movTipo").value.trim(),
+          convenio: document.getElementById("movConvenio").value.trim(),
+          nroComprobante: document.getElementById("movComprobante").value.trim() || "0"
+        };
+
+        if (editIdVal) {
+          const idx = movimientos.findIndex((m) => String(m.id) === editIdVal);
+          if (idx >= 0) {
+            movimientos[idx] = registro;
+          } else {
+            movimientos.push(registro);
+          }
+          guardarMovimientos(movimientos);
+          renderTabla();
+          cancelarEdicion();
+          mostrarMensaje("Empleado actualizado y guardado.", "ok");
+        } else {
+          const idxDuplicado = movimientos.findIndex((m) => claveDuplicado(m) === claveDuplicado(registro));
+          if (idxDuplicado >= 0) {
+            registro.id = movimientos[idxDuplicado].id;
+            movimientos[idxDuplicado] = registro;
+            guardarMovimientos(movimientos);
+            renderTabla();
+            cancelarEdicion();
+            mostrarMensaje("Ya existía ese empleado/cuenta: se actualizó su registro sin duplicar.", "ok");
+          } else {
+            movimientos.push(registro);
+            guardarMovimientos(movimientos);
+            renderTabla();
+            cancelarEdicion();
+            mostrarMensaje("Empleado guardado para futuros pagos.", "ok");
+          }
+        }
+      } catch (err) {
+        mostrarMensaje(err.message, "err");
+      }
+    });
+
+    const hoy = hoyAAAAMMDD();
+    document.getElementById("cabFechaEnvio").value = hoy;
+    document.getElementById("cabFechaImputacion").value = hoy;
+    renderTabla();
+  </script>
+</body>
+</html>

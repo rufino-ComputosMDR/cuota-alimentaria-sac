@@ -193,6 +193,7 @@
       </div>
       <button type="submit" id="btnGuardar" class="btn btn-primary">Guardar empleado</button>
       <button type="button" id="btnCancelarEdicion" class="btn btn-secondary" style="display:none;" onclick="cancelarEdicion()">Cancelar edición</button>
+      <button type="button" class="btn btn-outline" onclick="aplicarParametrosATodos()">Aplicar empresa/convenio a todo el padrón</button>
       <button type="button" class="btn btn-excel" onclick="descargarPlantillaExcel()">Descargar Excel (.CSV)</button>
       <button type="button" class="btn btn-excel" onclick="document.getElementById('inputExcel').click()">Cargar Excel</button>
       <input type="file" id="inputExcel" accept=".csv,.xls,.txt,text/csv,application/vnd.ms-excel" style="display:none;" onchange="cargarDesdeExcel(event)" />
@@ -205,10 +206,6 @@
       <div>
         <label>Empresa Cabecera (4)</label>
         <input id="cabEmpresa" value="2024" />
-      </div>
-      <div>
-        <label>Convenio Cabecera (4)</label>
-        <input id="cabConvenio" value="0004" />
       </div>
       <div>
         <label>Fecha Envío (AAAAMMDD)</label>
@@ -256,7 +253,7 @@
     </div>
 
     <button type="button" class="btn btn-success" onclick="generarYDescargar()">Generar y descargar .TXT</button>
-    <button type="button" class="btn btn-secondary" onclick="actualizarVistaPrevia()">Vista previa en pantalla</button>
+    <button type="button" class="btn btn-secondary" onclick="actualizarVistaPrevia(false)">Vista previa en pantalla</button>
 
     <h3 style="margin-top:18px; margin-bottom:6px; font-size:15px;">Vista previa del archivo</h3>
     <pre id="vistaPrevia">(Sin generar todavía)</pre>
@@ -289,6 +286,14 @@
 
     function guardarMovimientos(lista) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(lista));
+    }
+
+    function obtenerConvenioUnico() {
+      const convForm = document.getElementById("movConvenio").value.trim();
+      if (convForm) return convForm;
+      const lista = obtenerMovimientos();
+      if (lista.length > 0 && lista[0].convenio) return lista[0].convenio;
+      return "0004";
     }
 
     function claveDuplicado(mov) {
@@ -332,9 +337,9 @@
       return alinearIzq ? cortado.padEnd(largo, relleno) : cortado.padStart(largo, relleno);
     }
 
-    function construirCabecera(sumaMilesimos) {
+    function construirCabecera(sumaMilesimos, convenioUnico) {
       const empresa = ajustarTexto(soloDigitos(document.getElementById("cabEmpresa").value), 4, false, "0");
-      const convenio = ajustarTexto(soloDigitos(document.getElementById("cabConvenio").value), 4, false, "0");
+      const convenio = ajustarTexto(soloDigitos(convenioUnico), 4, false, "0");
       const fechaEnvio = ajustarTexto(soloDigitos(document.getElementById("cabFechaEnvio").value), 8, true, "0");
       const nroArchivo = ajustarTexto(soloDigitos(document.getElementById("cabNroArchivo").value), 6, false, "0");
 
@@ -350,7 +355,7 @@
       return linea;
     }
 
-    function construirCuerpo(mov, importeMilesimos, fechaImputacion) {
+    function construirCuerpo(mov, importeMilesimos, fechaImputacion, convenioUnico) {
       const empresa = ajustarTexto(soloDigitos(mov.empresa), 4, false, "0");
       const sistema = ajustarTexto(soloDigitos(mov.sistema), 2, false, "0");
       const sucursal = ajustarTexto(soloDigitos(mov.sucursal), 4, false, "0");
@@ -360,7 +365,7 @@
       const fechaImp = ajustarTexto(soloDigitos(fechaImputacion), 8, true, "0");
       const relleno = "00";
       const nroComprobante = ajustarTexto(soloDigitos(mov.nroComprobante || "0"), 10, false, "0");
-      const convenio = ajustarTexto(soloDigitos(mov.convenio), 4, false, "0");
+      const convenio = ajustarTexto(soloDigitos(convenioUnico), 4, false, "0");
       const afinidad = "9999";
 
       const legajoCorto = soloDigitos(mov.legajo).padStart(4, "0").slice(-4);
@@ -403,23 +408,89 @@
         throw new Error("Seleccioná al menos un empleado para armar el lote.");
       }
 
+      const convenioUnico = obtenerConvenioUnico();
+      const empForm = document.getElementById("movEmpresa").value.trim();
+      const sisForm = document.getElementById("movSistema").value.trim();
+      const sucForm = document.getElementById("movSucursal").value.trim();
+      const tipoForm = document.getElementById("movTipo").value.trim();
+      const editIdVal = document.getElementById("editId").value.trim();
+
       let sumaMilesimos = 0n;
       const lineasCuerpo = [];
 
       for (const chk of checkboxes) {
         const id = chk.dataset.id;
-        const mov = movimientos.find((m) => String(m.id) === String(id));
-        if (!mov) continue;
+        const movBase = movimientos.find((m) => String(m.id) === String(id));
+        if (!movBase) continue;
+
+        const movEfectivo = { ...movBase, convenio: convenioUnico };
+        if (editIdVal && String(movBase.id) === editIdVal) {
+          movEfectivo.legajo = document.getElementById("movLegajo").value.trim() || movEfectivo.legajo;
+          movEfectivo.nombre = document.getElementById("movNombre").value.trim() || movEfectivo.nombre;
+          movEfectivo.cuenta = document.getElementById("movCuenta").value.trim() || movEfectivo.cuenta;
+          movEfectivo.empresa = empForm || movEfectivo.empresa;
+          movEfectivo.sistema = sisForm || movEfectivo.sistema;
+          movEfectivo.sucursal = sucForm || movEfectivo.sucursal;
+          movEfectivo.tipo = tipoForm || movEfectivo.tipo;
+          movEfectivo.nroComprobante = document.getElementById("movComprobante").value.trim() || movEfectivo.nroComprobante || "0";
+        } else if (!editIdVal) {
+          if (empForm) movEfectivo.empresa = empForm;
+          if (sisForm) movEfectivo.sistema = sisForm;
+          if (sucForm) movEfectivo.sucursal = sucForm;
+          if (tipoForm) movEfectivo.tipo = tipoForm;
+        }
 
         const inputImp = document.querySelector(`.imp-mov[data-id="${id}"]`);
-        const milesimos = parsearMontoMilesimos(inputImp ? inputImp.value : mov.importe);
+        const rawImp = (editIdVal && String(movBase.id) === editIdVal && document.getElementById("movImporte").value.trim())
+          ? document.getElementById("movImporte").value.trim()
+          : (inputImp ? inputImp.value : movBase.importe);
+
+        const milesimos = parsearMontoMilesimos(rawImp);
         sumaMilesimos += milesimos;
-        lineasCuerpo.push(construirCuerpo(mov, milesimos, fechaImputacion));
+        lineasCuerpo.push(construirCuerpo(movEfectivo, milesimos, fechaImputacion, convenioUnico));
       }
 
-      const cabecera = construirCabecera(sumaMilesimos);
+      const cabecera = construirCabecera(sumaMilesimos, convenioUnico);
       const contenido = [cabecera, ...lineasCuerpo].join("\r\n") + "\r\n";
       return { contenido, sumaMilesimos, cantidad: lineasCuerpo.length };
+    }
+
+    function refrescarLoteEnVivo() {
+      actualizarResumen();
+      const pre = document.getElementById("vistaPrevia");
+      if (!pre || pre.textContent === "(Sin generar todavía)") return;
+      try {
+        const { contenido } = armarLote();
+        pre.textContent = contenido;
+      } catch {
+        // Mantiene la última vista válida mientras se escribe un campo incompleto
+      }
+    }
+
+    function aplicarParametrosATodos() {
+      const movimientos = obtenerMovimientos();
+      if (movimientos.length === 0) {
+        mostrarMensaje("No hay empleados en el padrón para actualizar.", "err");
+        return;
+      }
+      const emp = document.getElementById("movEmpresa").value.trim() || "2024";
+      const sis = document.getElementById("movSistema").value.trim() || "66";
+      const suc = document.getElementById("movSucursal").value.trim() || "0030";
+      const tipo = document.getElementById("movTipo").value.trim() || "13";
+      const conv = document.getElementById("movConvenio").value.trim() || "0004";
+
+      const actualizados = movimientos.map((m) => ({
+        ...m,
+        empresa: emp,
+        sistema: sis,
+        sucursal: suc,
+        tipo: tipo,
+        convenio: conv
+      }));
+      guardarMovimientos(actualizados);
+      document.getElementById("cabEmpresa").value = emp;
+      refrescarLoteEnVivo();
+      mostrarMensaje(`Se aplicó Empresa ${emp} y Convenio ${conv} a ${actualizados.length} empleado(s) y se actualizó el lote.`, "ok");
     }
 
     function actualizarResumen() {
@@ -450,11 +521,11 @@
       for (const mov of movimientos) {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td><input type="checkbox" class="chk-mov" data-id="${mov.id}" checked onchange="actualizarResumen()" /></td>
+          <td><input type="checkbox" class="chk-mov" data-id="${mov.id}" checked onchange="refrescarLoteEnVivo()" /></td>
           <td>${escapeHtml(mov.legajo)}</td>
           <td>${escapeHtml(mov.nombre)}</td>
           <td>${escapeHtml(mov.cuenta)}</td>
-          <td><input type="text" class="imp-mov" data-id="${mov.id}" value="${escapeHtml(mov.importe)}" oninput="actualizarResumen()" /></td>
+          <td><input type="text" class="imp-mov" data-id="${mov.id}" value="${escapeHtml(mov.importe)}" oninput="refrescarLoteEnVivo()" /></td>
           <td>
             <button type="button" class="btn btn-warning" onclick="editarMovimiento(${mov.id})">Editar</button>
             <button type="button" class="btn btn-danger" onclick="eliminarMovimiento(${mov.id})">Borrar</button>
@@ -462,7 +533,7 @@
         `;
         tbody.appendChild(tr);
       }
-      actualizarResumen();
+      refrescarLoteEnVivo();
     }
 
     function editarMovimiento(id) {
@@ -478,7 +549,7 @@
       document.getElementById("movSistema").value = mov.sistema || "66";
       document.getElementById("movSucursal").value = mov.sucursal || "0030";
       document.getElementById("movTipo").value = mov.tipo || "13";
-      document.getElementById("movConvenio").value = mov.convenio || "0004";
+      document.getElementById("movConvenio").value = mov.convenio || obtenerConvenioUnico();
       document.getElementById("movComprobante").value = mov.nroComprobante || "0";
 
       document.getElementById("tituloForm").textContent = "1. Editando empleado guardado";
@@ -488,17 +559,19 @@
     }
 
     function cancelarEdicion() {
+      const convActual = obtenerConvenioUnico();
       document.getElementById("editId").value = "";
       document.getElementById("formMovimiento").reset();
       document.getElementById("movEmpresa").value = "2024";
       document.getElementById("movSistema").value = "66";
       document.getElementById("movSucursal").value = "0030";
       document.getElementById("movTipo").value = "13";
-      document.getElementById("movConvenio").value = "0004";
+      document.getElementById("movConvenio").value = convActual;
       document.getElementById("movComprobante").value = "0";
       document.getElementById("tituloForm").textContent = "1. Cargar empleado / cuota alimentaria";
       document.getElementById("btnGuardar").textContent = "Guardar empleado";
       document.getElementById("btnCancelarEdicion").style.display = "none";
+      refrescarLoteEnVivo();
     }
 
     function eliminarMovimiento(id) {
@@ -528,6 +601,7 @@
     }
 
     function descargarPlantillaExcel() {
+      const convUnico = obtenerConvenioUnico();
       const actuales = obtenerMovimientos();
       const filas = actuales.length > 0
         ? actuales
@@ -540,7 +614,7 @@
             sistema: "66",
             sucursal: "0030",
             tipo: "13",
-            convenio: "0004",
+            convenio: convUnico,
             nroComprobante: "0"
           }];
 
@@ -568,7 +642,7 @@
           escaparCsv(f.sistema || "66"),
           escaparCsv(f.sucursal || "0030"),
           escaparCsv(f.tipo || "13"),
-          escaparCsv(f.convenio || "0004"),
+          escaparCsv(convUnico),
           escaparCsv(f.nroComprobante || "0")
         ].join(";"))
       ];
@@ -651,6 +725,7 @@
           const colConvenio = idx(["convenio", "nroconv"], 8);
           const colComprobante = idx(["nrocomprobante", "comprobante"], 9);
 
+          const convFormActual = document.getElementById("movConvenio").value.trim();
           const existentes = obtenerMovimientos();
           const mapaExistentes = new Map();
           existentes.forEach((item, index) => {
@@ -661,6 +736,7 @@
           let agregados = 0;
           let actualizados = 0;
           let duplicadosEnArchivo = 0;
+          let convenioDetectado = convFormActual;
 
           for (let i = 1; i < matriz.length; i++) {
             const fila = matriz[i];
@@ -670,6 +746,11 @@
             if (!nombre && !cuenta && !importeRaw) continue;
 
             parsearMontoMilesimos(importeRaw);
+
+            const convFila = (fila[colConvenio] || "").trim();
+            if (convFila) {
+              convenioDetectado = convFila;
+            }
 
             const candidato = {
               id: Date.now() + i,
@@ -681,7 +762,7 @@
               sistema: (fila[colSistema] || "66").trim() || "66",
               sucursal: (fila[colSucursal] || "0030").trim() || "0030",
               tipo: (fila[colTipo] || "13").trim() || "13",
-              convenio: (fila[colConvenio] || "0004").trim() || "0004",
+              convenio: convenioDetectado || "0004",
               nroComprobante: (fila[colComprobante] || "0").trim() || "0"
             };
 
@@ -707,7 +788,11 @@
             throw new Error("No se encontraron filas válidas con datos de empleados.");
           }
 
-          guardarMovimientos(existentes);
+          const convFinal = convenioDetectado || "0004";
+          document.getElementById("movConvenio").value = convFinal;
+          const normalizados = existentes.map((item) => ({ ...item, convenio: convFinal }));
+
+          guardarMovimientos(normalizados);
           renderTabla();
           mostrarMensaje(
             `Listo: ${agregados} nuevo(s), ${actualizados} actualizado(s) por duplicado` +
@@ -723,13 +808,17 @@
       reader.readAsText(file, "UTF-8");
     }
 
-    function actualizarVistaPrevia() {
+    function actualizarVistaPrevia(silencioso = false) {
       try {
         const { contenido, cantidad } = armarLote();
         document.getElementById("vistaPrevia").textContent = contenido;
-        mostrarMensaje(`Vista previa generada (${cantidad} registro(s) en cuerpo, 119 caracteres por línea).`, "ok");
+        if (!silencioso) {
+          mostrarMensaje(`Vista previa generada (${cantidad} registro(s) en cuerpo, 119 caracteres por línea).`, "ok");
+        }
       } catch (err) {
-        mostrarMensaje(err.message, "err");
+        if (!silencioso) {
+          mostrarMensaje(err.message, "err");
+        }
       }
     }
 
@@ -783,6 +872,9 @@
             throw new Error("El archivo JSON no tiene un listado válido.");
           }
           guardarMovimientos(parsed);
+          if (parsed.length > 0 && parsed[0].convenio) {
+            document.getElementById("movConvenio").value = parsed[0].convenio;
+          }
           renderTabla();
           mostrarMensaje(`Respaldo importado (${parsed.length} empleado(s) guardados).`, "ok");
         } catch (err) {
@@ -801,7 +893,8 @@
         parsearMontoMilesimos(importeRaw);
 
         const editIdVal = document.getElementById("editId").value.trim();
-        const movimientos = obtenerMovimientos();
+        const convUnico = document.getElementById("movConvenio").value.trim() || "0004";
+        const movimientos = obtenerMovimientos().map((m) => ({ ...m, convenio: convUnico }));
 
         const registro = {
           id: editIdVal ? Number(editIdVal) : Date.now(),
@@ -813,7 +906,7 @@
           sistema: document.getElementById("movSistema").value.trim(),
           sucursal: document.getElementById("movSucursal").value.trim(),
           tipo: document.getElementById("movTipo").value.trim(),
-          convenio: document.getElementById("movConvenio").value.trim(),
+          convenio: convUnico,
           nroComprobante: document.getElementById("movComprobante").value.trim() || "0"
         };
 
@@ -827,7 +920,7 @@
           guardarMovimientos(movimientos);
           renderTabla();
           cancelarEdicion();
-          mostrarMensaje("Empleado actualizado y guardado.", "ok");
+          mostrarMensaje("Empleado actualizado y lote refrescado.", "ok");
         } else {
           const idxDuplicado = movimientos.findIndex((m) => claveDuplicado(m) === claveDuplicado(registro));
           if (idxDuplicado >= 0) {
@@ -836,13 +929,13 @@
             guardarMovimientos(movimientos);
             renderTabla();
             cancelarEdicion();
-            mostrarMensaje("Ya existía ese empleado/cuenta: se actualizó su registro sin duplicar.", "ok");
+            mostrarMensaje("Ya existía ese empleado/cuenta: se actualizó su registro y el lote sin duplicar.", "ok");
           } else {
             movimientos.push(registro);
             guardarMovimientos(movimientos);
             renderTabla();
             cancelarEdicion();
-            mostrarMensaje("Empleado guardado para futuros pagos.", "ok");
+            mostrarMensaje("Empleado guardado y lote refrescado.", "ok");
           }
         }
       } catch (err) {
@@ -850,9 +943,37 @@
       }
     });
 
+    [
+      "cabEmpresa",
+      "cabFechaEnvio",
+      "cabFechaImputacion",
+      "cabNroArchivo",
+      "cabObservaciones",
+      "cabMontoManual",
+      "movLegajo",
+      "movNombre",
+      "movCuenta",
+      "movImporte",
+      "movEmpresa",
+      "movSistema",
+      "movSucursal",
+      "movTipo",
+      "movConvenio",
+      "movComprobante"
+    ].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("input", refrescarLoteEnVivo);
+      }
+    });
+
     const hoy = hoyAAAAMMDD();
     document.getElementById("cabFechaEnvio").value = hoy;
     document.getElementById("cabFechaImputacion").value = hoy;
+    const iniciales = obtenerMovimientos();
+    if (iniciales.length > 0 && iniciales[0].convenio) {
+      document.getElementById("movConvenio").value = iniciales[0].convenio;
+    }
     renderTabla();
   </script>
 </body>
